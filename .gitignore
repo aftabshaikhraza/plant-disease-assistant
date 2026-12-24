@@ -1,0 +1,20 @@
+# Python environment and cache
+.venv/
+__pycache__/
+*.pyc
+
+# Dataset (large; downloadable from the PlantVillage source)
+data/raw/
+data/processed/
+
+# Vector database (rebuilt automatically at startup)
+data/chroma/
+
+# Trained model weights (large; shared separately)
+models/*.pt
+
+# Secrets and local settings
+.env
+
+# macOS junk
+.DS_Store

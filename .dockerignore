@@ -1,0 +1,7 @@
+.venv/
+data/raw/
+data/processed/
+data/chroma/
+__pycache__/
+*.pyc
+.git/

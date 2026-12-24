@@ -1,0 +1,56 @@
+Tomato Bacterial Spot is caused by Xanthomonas bacteria and appears as small,
+dark, water-soaked spots on leaves, stems, and fruit. It spreads rapidly in
+warm, humid, rainy conditions and through overhead irrigation. Management
+includes using disease-free seed, copper-based bactericides, and avoiding
+working with wet plants to reduce spread.
+
+Tomato Early Blight is caused by the fungus Alternaria solani. It produces
+dark brown spots with concentric rings (a target-like pattern) on older,
+lower leaves first. It thrives in warm, humid weather and spreads via wind
+and splashing water. Crop rotation, removing infected debris, and fungicide
+application help control it.
+
+Tomato Late Blight is caused by the oomycete Phytophthora infestans -- the
+same pathogen behind the Irish potato famine. It causes large, irregular,
+water-soaked lesions that turn brown/black, often with white fungal growth
+on leaf undersides in humid conditions. It spreads extremely fast and can
+destroy a crop within days; fungicide treatment and removing infected plants
+immediately are critical.
+
+Tomato Leaf Mold is caused by the fungus Passalora fulva (formerly Fulvia
+fulva) and mainly affects greenhouse-grown tomatoes with poor air
+circulation. It causes pale green or yellow spots on upper leaf surfaces
+with olive-green to grayish-purple mold on the undersides. Improving
+ventilation and reducing humidity are key preventive measures.
+
+Tomato Septoria Leaf Spot is caused by the fungus Septoria lycopersici. It
+produces small, circular spots with dark borders and tan or gray centers,
+usually starting on lower leaves. It spreads through water splash and
+survives in plant debris; removing infected lower leaves and fungicide
+application help manage it.
+
+Tomato Spider Mites (Two-Spotted Spider Mite) are tiny arachnid pests, not a
+disease, that cause stippling (tiny light dots) on leaves from feeding, and
+fine webbing in severe infestations. They thrive in hot, dry conditions.
+Management includes miticides, increasing humidity, and encouraging natural
+predators like ladybugs.
+
+Tomato Target Spot is caused by the fungus Corynespora cassiicola. It
+produces circular lesions with concentric rings similar to early blight but
+typically with a more defined target pattern and can affect fruit as well
+as leaves. Fungicide application and improving air circulation help control
+spread.
+
+Tomato Yellow Leaf Curl Virus is transmitted by whiteflies and causes
+severe stunting, upward curling and yellowing of leaves, and significant
+yield loss. There is no cure once a plant is infected; management focuses
+on controlling whitefly populations and using resistant tomato varieties.
+
+Tomato Mosaic Virus causes mottled light and dark green patterns on leaves,
+leaf distortion, and stunted growth. It spreads through contact (hands,
+tools, clothing) and infected seed. There is no chemical cure; prevention
+through sanitation and resistant varieties is the primary defense.
+
+A healthy tomato plant has uniformly green leaves without spots, lesions,
+curling, or discoloration, with normal growth patterns and no visible pest
+damage or fungal/bacterial growth.

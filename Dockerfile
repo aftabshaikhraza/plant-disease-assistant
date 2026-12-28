@@ -3,6 +3,13 @@ FROM python:3.13-slim
 WORKDIR /app
 ENV PYTHONUNBUFFERED=1
 
+# Install CPU-only PyTorch first. On Linux, the default PyPI build includes
+# several GB of NVIDIA CUDA libraries that are useless on a CPU server.
+RUN pip install --no-cache-dir \
+    torch==2.15.0 torchvision==0.29.2 \
+    --index-url https://download.pytorch.org/whl/cpu
+
+# Install everything else. torch is already present, so pip skips it.
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 

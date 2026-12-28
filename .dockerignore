@@ -7,4 +7,4 @@ __pycache__/
 .git/
 
 # Secrets: never send these into the Docker build
-.env
+.evn

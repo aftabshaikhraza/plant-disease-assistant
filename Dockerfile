@@ -13,6 +13,12 @@ RUN pip install --no-cache-dir \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Download the embedding model at build time so containers start without
+# fetching it from Hugging Face. Then tell the HF libraries to stay offline
+# and only use what is already saved in the image.
+RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
+ENV HF_HUB_OFFLINE=1
+
 COPY app/ ./app/
 COPY models/ ./models/
 COPY data/disease_info.txt ./data/disease_info.txt

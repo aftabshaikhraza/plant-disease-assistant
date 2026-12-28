@@ -8,8 +8,16 @@ import torch.nn as nn
 from torchvision.models import resnet18, ResNet18_Weights
 
 
-def build_resnet(num_classes: int, freeze_backbone: bool = True) -> nn.Module:
-    model = resnet18(weights=ResNet18_Weights.IMAGENET1K_V1)
+def build_resnet(
+    num_classes: int,
+    freeze_backbone: bool = True,
+    pretrained: bool = True,
+) -> nn.Module:
+    # pretrained=True  -> start from ImageNet weights (needed for training).
+    # pretrained=False -> random init, no download (fine for inference, since
+    #                     the trained checkpoint overwrites every weight anyway).
+    weights = ResNet18_Weights.IMAGENET1K_V1 if pretrained else None
+    model = resnet18(weights=weights)
 
     if freeze_backbone:
         for param in model.parameters():

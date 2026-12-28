@@ -28,7 +28,9 @@ DEVICE = "cpu"
 
 class PlantDiseaseClassifier:
     def __init__(self, checkpoint_path: str = "models/resnet_transfer.pt"):
-        self.model = build_resnet(num_classes=len(CLASS_NAMES))
+        # pretrained=False: skip downloading ImageNet weights, because the
+        # checkpoint loaded on the next line replaces every weight anyway.
+        self.model = build_resnet(num_classes=len(CLASS_NAMES), pretrained=False)
         self.model.load_state_dict(torch.load(checkpoint_path, map_location=DEVICE))
         self.model.eval()
 

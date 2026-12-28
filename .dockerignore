@@ -5,3 +5,6 @@ data/chroma/
 __pycache__/
 *.pyc
 .git/
+
+# Secrets: never send these into the Docker build
+.env

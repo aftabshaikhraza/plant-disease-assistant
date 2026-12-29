@@ -15,4 +15,9 @@ STATIC_DIR = Path(__file__).parent / "static"
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
     """Serve the upload page at the site's main address."""
-    return FileResponse(STATIC_DIR / "index.html")
+    return FileResponse(
+        STATIC_DIR / "index.html",
+        # Browsers may keep a copy, but must check with the server before
+        # reusing it -- so visitors always get the latest page after a deploy.
+        headers={"Cache-Control": "no-cache"},
+    )

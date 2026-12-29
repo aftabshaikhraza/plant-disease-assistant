@@ -2,12 +2,15 @@
 Trains SimpleCNN on the tomato subset. Tracks train/val loss and accuracy
 per epoch so we can see whether the model is actually learning (and catch
 overfitting if val accuracy stalls while train accuracy keeps climbing).
+
+Saves the BEST epoch by validation accuracy (not just the last epoch), the
+same way train_transfer.py does, so the two models are compared fairly.
 """
 import torch
 import torch.nn as nn
 import torch.optim as optim
 
-from app.vision.dataset import get_dataloaders
+from app.vision.dataset import get_dataloaders, SEED
 from app.vision.model import SimpleCNN
 
 DEVICE = "cpu"
@@ -31,12 +34,16 @@ def evaluate(model, loader, criterion):
 
 
 def main():
+    torch.manual_seed(SEED)  # reproducible weight initialization and shuffling
+
     train_loader, val_loader, class_names = get_dataloaders()
     print(f"Classes: {class_names}")
 
     model = SimpleCNN(num_classes=len(class_names)).to(DEVICE)
     criterion = nn.CrossEntropyLoss()
     optimizer = optim.Adam(model.parameters(), lr=LEARNING_RATE)
+
+    best_val_acc = 0.0
 
     for epoch in range(EPOCHS):
         model.train()
@@ -62,8 +69,12 @@ def main():
 
         print(f"Epoch {epoch+1}/{EPOCHS} | train_loss={train_loss:.3f} train_acc={train_acc:.3f} | val_loss={val_loss:.3f} val_acc={val_acc:.3f}")
 
-    torch.save(model.state_dict(), "models/simple_cnn.pt")
-    print("Model saved to models/simple_cnn.pt")
+        if val_acc > best_val_acc:
+            best_val_acc = val_acc
+            torch.save(model.state_dict(), "models/simple_cnn.pt")
+            print(f"  -> new best ({val_acc:.3f}), saved")
+
+    print(f"Training complete. Best val accuracy: {best_val_acc:.3f}")
 
 
 if __name__ == "__main__":

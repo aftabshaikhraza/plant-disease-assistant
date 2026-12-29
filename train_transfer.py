@@ -1,12 +1,13 @@
 """
 Fine-tunes a pretrained ResNet18 on the tomato subset. Compare the resulting
-val accuracy directly against train_model.py's from-scratch SimpleCNN.
+val accuracy directly against train_model.py's from-scratch SimpleCNN --
+both scripts use the same seeded train/val split from dataset.py.
 """
 import torch
 import torch.nn as nn
 import torch.optim as optim
 
-from app.vision.dataset import get_dataloaders
+from app.vision.dataset import get_dataloaders, SEED
 from app.vision.transfer_model import build_resnet
 
 DEVICE = "cpu"
@@ -28,7 +29,10 @@ def evaluate(model, loader, criterion):
             total += labels.size(0)
     return total_loss / total, correct / total
 
+
 def main():
+    torch.manual_seed(SEED)  # reproducible new-layer initialization and shuffling
+
     train_loader, val_loader, class_names = get_dataloaders()
     print(f"Classes: {class_names}")
 
@@ -68,6 +72,7 @@ def main():
             print(f"  -> new best ({val_acc:.3f}), saved")
 
     print(f"Training complete. Best val accuracy: {best_val_acc:.3f}")
+
 
 if __name__ == "__main__":
     main()

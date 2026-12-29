@@ -6,5 +6,8 @@ __pycache__/
 *.pyc
 .git/
 
+# Old model backups stay on your Mac only
+models/*_v1.pt
+
 # Secrets: never send these into the Docker build
-.evn
+.env

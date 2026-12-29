@@ -15,7 +15,7 @@
     --ink: #1E2A21;     /* deep green-black text */
     --muted: #5B6A5E;   /* secondary text */
     --leaf: #2F6B3A;    /* chlorophyll green: actions and links */
-    --ochre: #A8741A;   /* yellowed-leaf ochre: confidence bar, errors */
+    --ochre: #A8741A;   /* yellowed-leaf ochre: confidence bar, cautions, errors */
     --rule: #C7D0C2;    /* hairlines */
     color-scheme: light dark;
   }
@@ -84,6 +84,19 @@
   .meter { height: 6px; background: var(--rule); margin-top: 8px; }
   .meter span { display: block; height: 100%; width: 0; background: var(--ochre); transition: width .5s ease; }
   @media (prefers-reduced-motion: reduce) { .meter span { transition: none; } }
+
+  /* Runner-up predictions: quieter than the main diagnosis */
+  .label .val.alts { font-size: 1.05rem; }
+  .alts ol { list-style: none; margin: 0; padding: 0; }
+  .alts li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+  .alts .pct { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* Low-confidence caution: a full-width row on the label */
+  .caution {
+    padding: 10px 14px; border-bottom: 1px solid var(--ink);
+    color: var(--ochre); font-size: .95rem;
+  }
+
   .notes { padding: 14px 16px 6px; }
   .notes h2 { font-size: .85rem; font-weight: 600; color: var(--muted); margin: 0 0 6px; }
   .notes p, .notes li { margin: 0 0 10px; max-width: 68ch; }
@@ -127,6 +140,13 @@
             <div class="meter"><span id="meter"></span></div>
           </div>
         </div>
+        <div class="caution" id="caution" hidden>
+          Low confidence. The model isn’t sure about this photo, so treat the diagnosis as a guess and compare the other possibilities.
+        </div>
+        <div class="row" id="altsRow" hidden>
+          <div class="key">Other possibilities</div>
+          <div class="val alts"><ol id="alts"></ol></div>
+        </div>
         <div class="notes">
           <h2>What it is and what to do</h2>
           <div id="explanation"></div>
@@ -143,6 +163,8 @@
 </footer>
 
 <script>
+  const LOW_CONFIDENCE = 0.8;  // below this, show the caution row
+
   const $ = (id) => document.getElementById(id);
   const fileInput = $("file"), drop = $("drop"), preview = $("preview");
   const dropText = $("dropText"), go = $("go"), statusEl = $("status");
@@ -183,6 +205,10 @@
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
 
+  function formatPct(p) {
+    return (Math.round(p * 1000) / 10) + "%";
+  }
+
   // Minimal Markdown renderer for the LLM's answer: paragraphs, lists, bold, italic.
   // Text is HTML-escaped FIRST, so nothing in the answer can inject markup.
   function escapeHtml(s) {
@@ -217,14 +243,33 @@
     return html;
   }
 
+  function showAlternatives(topPredictions) {
+    const list = $("alts");
+    list.replaceChildren();
+    // The first entry is the main diagnosis; the rest are runners-up.
+    const others = (topPredictions || []).slice(1);
+    for (const p of others) {
+      const li = document.createElement("li");
+      const name = document.createElement("span");
+      const pct = document.createElement("span");
+      name.textContent = prettyName(p.label);
+      pct.textContent = formatPct(p.confidence);
+      pct.className = "pct";
+      li.append(name, pct);
+      list.append(li);
+    }
+    $("altsRow").hidden = others.length === 0;
+  }
+
   function showResult(data) {
     $("placeholder").hidden = true;
     $("result").hidden = false;
     $("diagnosis").textContent = prettyName(data.predicted_class);
-    const pct = Math.round(data.confidence * 1000) / 10;
-    $("confidence").textContent = pct + "%";
+    $("confidence").textContent = formatPct(data.confidence);
     $("meter").style.width = "0";
-    requestAnimationFrame(() => { $("meter").style.width = pct + "%"; });
+    requestAnimationFrame(() => { $("meter").style.width = (data.confidence * 100) + "%"; });
+    $("caution").hidden = data.confidence >= LOW_CONFIDENCE;
+    showAlternatives(data.top_predictions);
     $("explanation").innerHTML = renderMarkdown(data.explanation);
   }
 
@@ -239,6 +284,12 @@
     form.append("file", chosen);
     try {
       const res = await fetch("/classify", { method: "POST", body: form });
+      if (res.status === 400) {
+        // The server explains what was wrong with the file.
+        const body = await res.json().catch(() => ({}));
+        showError(body.detail || "That file couldn’t be read. Use a JPG or PNG photo of a tomato leaf.");
+        return;
+      }
       if (!res.ok) throw new Error("Server responded " + res.status);
       showResult(await res.json());
       statusEl.textContent = "";

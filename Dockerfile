@@ -24,4 +24,5 @@ COPY models/ ./models/
 COPY data/disease_info.txt ./data/disease_info.txt
 
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Listen on $PORT if the platform sets it (Cloud Run does), otherwise 8000.
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

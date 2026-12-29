@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tomato leaf check</title>
+<meta name="description" content="Upload a tomato leaf photo to identify likely diseases with a ResNet18 classifier and a retrieval-grounded explanation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F2F4EF;   /* page background: cool herbarium paper */
+    --sheet: #FBFCF9;   /* mounting sheet and label */
+    --ink: #1E2A21;     /* deep green-black text */
+    --muted: #5B6A5E;   /* secondary text */
+    --leaf: #2F6B3A;    /* chlorophyll green: actions and links */
+    --ochre: #A8741A;   /* yellowed-leaf ochre: confidence bar, errors */
+    --rule: #C7D0C2;    /* hairlines */
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #121813; --sheet: #1A221C; --ink: #E3EAE0; --muted: #9AAA9C;
+      --leaf: #86BF91; --ochre: #E2B256; --rule: #334036;
+    }
+  }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 17px/1.55 "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 1040px; margin: 0 auto; padding: 48px 24px 32px; }
+
+  header { max-width: 62ch; margin-bottom: 36px; }
+  h1 {
+    font-family: "Newsreader", Georgia, serif; font-weight: 600;
+    font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.05;
+    letter-spacing: -0.01em; margin: 0 0 12px;
+  }
+  header p { color: var(--muted); margin: 0; }
+
+  .workbench {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 32px; align-items: start;
+  }
+  @media (max-width: 760px) { .workbench { grid-template-columns: 1fr; } }
+
+  /* The mounting sheet holding the photo */
+  .sheet { background: var(--sheet); border: 1px solid var(--rule); padding: 20px; }
+  .drop {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; min-height: 320px; padding: 24px; text-align: center; cursor: pointer;
+    border: 1.5px dashed var(--rule); color: var(--muted);
+  }
+  .drop.dragging { border-color: var(--leaf); color: var(--ink); }
+  .drop:focus-within { outline: 2px solid var(--leaf); outline-offset: 3px; }
+  .drop strong { color: var(--ink); font-weight: 600; }
+  .drop img { display: block; max-width: 100%; max-height: 420px; }
+  input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+  button {
+    margin-top: 16px; width: 100%; padding: 12px 16px; border: 0; cursor: pointer;
+    font: inherit; font-weight: 600; background: var(--leaf); color: var(--sheet);
+  }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+  /* The specimen label holding the result */
+  .status { color: var(--muted); margin: 0 0 12px; min-height: 1.5em; }
+  .status.error { color: var(--ochre); }
+  .placeholder { color: var(--muted); margin: 0; }
+  .label { border: 2px solid var(--ink); background: var(--sheet); }
+  .label .row { display: grid; grid-template-columns: 8.5rem 1fr; border-bottom: 1px solid var(--ink); }
+  .label .key {
+    padding: 13px 14px 10px; border-right: 1px solid var(--ink);
+    color: var(--muted); font-size: .85rem;
+  }
+  .label .val {
+    padding: 10px 14px; font-family: "Newsreader", Georgia, serif;
+    font-size: 1.35rem; line-height: 1.25;
+  }
+  .meter { height: 6px; background: var(--rule); margin-top: 8px; }
+  .meter span { display: block; height: 100%; width: 0; background: var(--ochre); transition: width .5s ease; }
+  @media (prefers-reduced-motion: reduce) { .meter span { transition: none; } }
+  .notes { padding: 14px 16px 6px; }
+  .notes h2 { font-size: .85rem; font-weight: 600; color: var(--muted); margin: 0 0 6px; }
+  .notes p, .notes li { margin: 0 0 10px; max-width: 68ch; }
+  .notes ol, .notes ul { padding-left: 1.25rem; margin: 0 0 10px; }
+
+  footer {
+    max-width: 1040px; margin: 0 auto; padding: 24px;
+    color: var(--muted); font-size: .9rem; border-top: 1px solid var(--rule);
+  }
+  footer a { color: var(--leaf); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Tomato leaf check</h1>
+    <p>Upload a photo of one tomato leaf. A ResNet18 model trained on PlantVillage images names the most likely of ten conditions, then a language model explains it using a small reference library.</p>
+  </header>
+
+  <div class="workbench">
+    <section class="sheet" aria-label="Leaf photo">
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept="image/*">
+        <span id="dropText"><strong>Choose a leaf photo</strong><br>or drop it here. JPG or PNG.</span>
+        <img id="preview" alt="" hidden>
+      </label>
+      <button id="go" disabled>Check this leaf</button>
+    </section>
+
+    <section aria-live="polite">
+      <p class="status" id="status"></p>
+      <div class="label" id="result" hidden>
+        <div class="row">
+          <div class="key">Diagnosis</div>
+          <div class="val" id="diagnosis"></div>
+        </div>
+        <div class="row">
+          <div class="key">Confidence</div>
+          <div class="val">
+            <span id="confidence"></span>
+            <div class="meter"><span id="meter"></span></div>
+          </div>
+        </div>
+        <div class="notes">
+          <h2>What it is and what to do</h2>
+          <div id="explanation"></div>
+        </div>
+      </div>
+      <p class="placeholder" id="placeholder">The result appears here as a specimen label. The model only knows tomato leaves, so a photo of another plant will still get a tomato answer.</p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  Built by Aftab Shaikh. <a href="https://github.com/aftabshaikhraza/plant-disease-assistant">Source code on GitHub</a>.
+  A learning project; confirm any diagnosis with a local extension office.
+</footer>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const fileInput = $("file"), drop = $("drop"), preview = $("preview");
+  const dropText = $("dropText"), go = $("go"), statusEl = $("status");
+  let chosen = null;
+
+  function showError(message) {
+    statusEl.textContent = message;
+    statusEl.className = "status error";
+  }
+
+  function setFile(file) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      showError("That file isn’t an image. Choose a JPG or PNG photo of a tomato leaf.");
+      return;
+    }
+    chosen = file;
+    if (preview.src) URL.revokeObjectURL(preview.src);
+    preview.src = URL.createObjectURL(file);
+    preview.alt = "Selected leaf photo";
+    preview.hidden = false;
+    dropText.hidden = true;
+    go.disabled = false;
+    statusEl.textContent = "";
+    statusEl.className = "status";
+  }
+
+  fileInput.addEventListener("change", () => setFile(fileInput.files[0]));
+  ["dragenter", "dragover"].forEach((type) =>
+    drop.addEventListener(type, (e) => { e.preventDefault(); drop.classList.add("dragging"); }));
+  ["dragleave", "drop"].forEach((type) =>
+    drop.addEventListener(type, (e) => { e.preventDefault(); drop.classList.remove("dragging"); }));
+  drop.addEventListener("drop", (e) => setFile(e.dataTransfer.files[0]));
+
+  // "Tomato___Late_blight" -> "Late blight"
+  function prettyName(name) {
+    const s = name.replace(/^Tomato___/, "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  // Minimal Markdown renderer for the LLM's answer: paragraphs, lists, bold, italic.
+  // Text is HTML-escaped FIRST, so nothing in the answer can inject markup.
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function inline(s) {
+    return escapeHtml(s)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*(.+?)\*/g, "<em>$1</em>");
+  }
+  function renderMarkdown(md) {
+    let html = "", list = null, para = [];
+    const flushPara = () => { if (para.length) { html += "<p>" + para.map(inline).join(" ") + "</p>"; para = []; } };
+    const closeList = () => { if (list) { html += "</" + list + ">"; list = null; } };
+    for (const raw of md.replace(/\r/g, "").split("\n")) {
+      const line = raw.trim();
+      const ol = line.match(/^\d+[.)]\s+(.*)/);
+      const ul = line.match(/^[-*•]\s+(.*)/);
+      if (ol || ul) {
+        flushPara();
+        const type = ol ? "ol" : "ul";
+        if (list !== type) { closeList(); html += "<" + type + ">"; list = type; }
+        html += "<li>" + inline((ol || ul)[1]) + "</li>";
+      } else if (!line) {
+        flushPara(); closeList();
+      } else {
+        closeList(); para.push(line);
+      }
+    }
+    flushPara(); closeList();
+    return html;
+  }
+
+  function showResult(data) {
+    $("placeholder").hidden = true;
+    $("result").hidden = false;
+    $("diagnosis").textContent = prettyName(data.predicted_class);
+    const pct = Math.round(data.confidence * 1000) / 10;
+    $("confidence").textContent = pct + "%";
+    $("meter").style.width = "0";
+    requestAnimationFrame(() => { $("meter").style.width = pct + "%"; });
+    $("explanation").innerHTML = renderMarkdown(data.explanation);
+  }
+
+  go.addEventListener("click", async () => {
+    if (!chosen) return;
+    go.disabled = true;
+    go.textContent = "Checking…";
+    statusEl.className = "status";
+    statusEl.textContent = "Checking the leaf. If the demo has been idle, the server needs up to 20 seconds to wake up.";
+
+    const form = new FormData();
+    form.append("file", chosen);
+    try {
+      const res = await fetch("/classify", { method: "POST", body: form });
+      if (!res.ok) throw new Error("Server responded " + res.status);
+      showResult(await res.json());
+      statusEl.textContent = "";
+    } catch (err) {
+      console.error(err);
+      showError("The check didn’t finish. Try again in a moment, or use a different JPG or PNG photo.");
+    } finally {
+      go.disabled = false;
+      go.textContent = "Check this leaf";
+    }
+  });
+</script>
+</body>
+</html>
